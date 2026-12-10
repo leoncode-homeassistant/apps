@@ -3,8 +3,8 @@ name: Update Codex CLI
 on:
   workflow_dispatch:
   schedule:
-    # GitHub schedules use UTC. The time gate below selects 03:00 Europe/Berlin.
-    - cron: "0 1,2 * * *"
+    - cron: "0 3 * * *"
+      timezone: Europe/Berlin
 
 permissions:
   actions: write
@@ -16,26 +16,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  time-gate:
-    runs-on: ubuntu-latest
-    outputs:
-      run: ${{ steps.check.outputs.run }}
-    steps:
-      - name: Select the Berlin 03:00 schedule
-        id: check
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          if [[ "$EVENT_NAME" != schedule || "$(TZ=Europe/Berlin date +%H)" == 03 ]]; then
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'run=false' >> "$GITHUB_OUTPUT"
-          fi
-
   update:
     name: Check for a new Codex CLI release
-    needs: time-gate
-    if: needs.time-gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -85,6 +67,7 @@ jobs:
             codex-cli/Dockerfile
             codex-cli/config.yaml
           branch: automation/update-codex-cli
+          assignees: JxnLexn
           commit-message: Update Codex CLI to ${{ steps.versions.outputs.latest }}
           delete-branch: true
           title: Update Codex CLI to ${{ steps.versions.outputs.latest }}

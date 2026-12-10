@@ -247,8 +247,7 @@ Codex state under `/data` is retained during normal updates.
 
 A scheduled GitHub Actions workflow checks the stable `@openai/codex` npm
 release nightly at approximately 03:00 Europe/Berlin (including daylight saving
-time). GitHub may delay scheduled runs; a run delayed beyond the local 03:00
-hour is skipped. Manual dispatch is always available. When a newer version
+time). Delayed runs still check for updates. Manual dispatch is always available. When a newer version
 exists, it opens or updates a pull
 request that changes the pinned CLI version, increments the Home Assistant app
 patch version, and updates the changelog. The workflow then dispatches the app
