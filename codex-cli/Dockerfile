@@ -2,7 +2,7 @@ ARG BUILD_ARCH
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23-2026.04.0
 FROM ${BUILD_FROM}
 
-ARG CODEX_VERSION=0.175.0
+ARG CODEX_VERSION=0.177.1
 
 RUN apk add --no-cache \
         bash \
