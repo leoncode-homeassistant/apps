@@ -13,7 +13,7 @@ container image.
 
 | App | Description | Architectures | Version |
 | --- | --- | --- | --- |
-| [Codex CLI](codex-cli) | Run OpenAI Codex CLI as a secure SSH-accessible workspace on Home Assistant OS. | `amd64`, `aarch64` | `0.3.5` |
+| [Codex CLI](codex-cli) | Run OpenAI Codex CLI as a secure SSH-accessible workspace on Home Assistant OS. | `amd64`, `aarch64` | `0.3.6` |
 
 ## Add this repository to Home Assistant
 
