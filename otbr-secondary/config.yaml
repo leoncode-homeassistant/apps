@@ -1,6 +1,6 @@
 name: OpenThread Border Router Secondary
 slug: otbr_secondary
-version: "0.1.0"
+version: "0.1.1"
 description: Run a second network Thread radio alongside the official OpenThread Border Router
 url: https://github.com/leoncode-homeassistant/apps/tree/main/otbr-secondary
 arch:
