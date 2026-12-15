@@ -1,0 +1,59 @@
+name: Update OTBR Secondary
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "25 3 * * *"
+      timezone: Europe/Berlin
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-otbr-secondary
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check latest stable Home Assistant release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest="$(gh api repos/home-assistant/app-openthread-border-router/releases/latest --jq .tag_name)"
+          python3 .github/scripts/update-otbr.py "$latest"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if ! git diff --quiet -- otbr-secondary/Dockerfile; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Propose update for review
+        if: steps.release.outputs.changed == 'true'
+        id: pr
+        uses: peter-evans/create-pull-request@v8.1.3
+        with:
+          add-paths: |
+            README.md
+            otbr-secondary/CHANGELOG.md
+            otbr-secondary/Dockerfile
+            otbr-secondary/config.yaml
+          branch: automation/update-otbr-secondary
+          commit-message: Update OTBR base to ${{ steps.release.outputs.latest }}
+          title: Update OTBR base to ${{ steps.release.outputs.latest }}
+          body: |
+            [Upstream release](https://github.com/home-assistant/app-openthread-border-router/releases/tag/${{ steps.release.outputs.latest }})
+
+            Review s6 scripts, firewall isolation and discovery before merging.
+      - name: Dispatch lint and unpublished builds
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run builder.yaml --ref automation/update-otbr-secondary -f publish=false
+          gh workflow run lint.yaml --ref automation/update-otbr-secondary

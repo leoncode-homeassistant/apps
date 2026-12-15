@@ -71,6 +71,11 @@ jobs:
             selected=($ALL_APPS)
           else
             for app in $ALL_APPS; do
+              # Branch protection requires both CLI builds on every PR.
+              if [[ "$EVENT_NAME" == "pull_request" && "$app" == "codex-cli" ]]; then
+                selected+=("$app")
+                continue
+              fi
               for file in $MONITORED_FILES; do
                 if [[ "$CHANGED_FILES" =~ (^|[[:space:]])${app}/${file} ]]; then
                   selected+=("$app")

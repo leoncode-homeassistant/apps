@@ -1,9 +1,7 @@
-"""Install the pinned fork's s6 scripts with secondary-instance isolation."""
+"""Install the official image's s6 scripts with secondary-instance isolation."""
 from pathlib import Path
-import tarfile
 
 root = Path("/etc/s6-overlay")
-prefix = "/openthread_border_router/rootfs/etc/s6-overlay/"
 
 
 def replace(text, old, new):
@@ -37,27 +35,28 @@ def adapt(path, data):
     return text
 
 
-with tarfile.open("/tmp/otbr.tar.gz") as archive:
-    required = {"scripts/otbr-agent-common", "scripts/otbr-agent-configure.sh",
-                "scripts/otbr-agent-rest-discovery.sh", "scripts/enable-check.sh",
-                "s6-rc.d/otbr-agent/run", "s6-rc.d/otbr-agent/finish",
-                "s6-rc.d/otbr-agent/data/check"}
-    for member in archive:
-        if not member.isfile() or prefix not in member.name:
-            continue
-        path = member.name.split(prefix, 1)[1]
-        target = root / path
-        if not target.is_file() or not target.resolve().is_relative_to(root):
-            raise ValueError(path)
-        data = archive.extractfile(member).read().decode()
-        if data.startswith("#"):
-            modified = adapt(path, data)
-            if path in required and modified == data:
-                raise ValueError(f"No isolation applied to {path}")
-            target.write_text(modified)
-            required.discard(path)
-    if required:
-        raise ValueError(f"Missing upstream scripts: {required}")
+required = {
+    "scripts/otbr-agent-common", "scripts/otbr-agent-configure.sh",
+    "scripts/otbr-agent-rest-discovery.sh", "scripts/enable-check.sh",
+    "s6-rc.d/otbr-agent/run", "s6-rc.d/otbr-agent/finish",
+    "s6-rc.d/otbr-agent/data/check",
+}
+for target in root.rglob("*"):
+    if not target.is_file() or target.is_symlink():
+        continue
+    path = target.relative_to(root).as_posix()
+    if not path.startswith(("scripts/", "s6-rc.d/otbr-", "s6-rc.d/socat")):
+        continue
+    raw = target.read_bytes()
+    if not raw.startswith(b"#"):
+        continue
+    data = raw.decode()
+    modified = adapt(path, data)
+    if modified != data:
+        target.write_text(modified)
+        required.discard(path)
+if required:
+    raise ValueError(f"Missing or unchanged upstream scripts: {sorted(required)}")
 
 # The native agent invokes ipset with fixed names. Translate only its four
 # sets inside this container. The primary app retains its original names.
