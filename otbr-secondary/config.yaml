@@ -1,0 +1,40 @@
+name: OpenThread Border Router Secondary
+slug: otbr_secondary
+version: "0.1.0"
+description: Run a second network Thread radio alongside the official OpenThread Border Router
+url: https://github.com/leoncode-homeassistant/apps/tree/main/otbr-secondary
+arch:
+  - aarch64
+  - amd64
+homeassistant: 2025.7.0
+host_network: true
+hassio_api: true
+discovery:
+  - otbr
+privileged:
+  - IPC_LOCK
+  - NET_ADMIN
+  - NET_RAW
+devices:
+  - /dev/net/tun
+init: false
+log_format: timestamp
+options:
+  network_device: null
+  baudrate: "460800"
+  otbr_log_level: notice
+  firewall: true
+  flow_control: false
+  beta: false
+  nat64: false
+schema:
+  network_device: match(^[a-zA-Z0-9._-]+:[0-9]{1,5}$)
+  baudrate: list(57600|115200|230400|460800|921600|1000000)
+  backbone_interface: str?
+  otbr_log_level: list(debug|info|notice|warning|error|critical|alert|emergency)
+  firewall: bool
+  flow_control: bool
+  beta: bool
+  nat64: bool
+startup: services
+image: ghcr.io/leoncode-homeassistant/otbr-secondary
