@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.8
+
+- Updates OpenAI Codex CLI from `0.177.4` to `0.178.0`.
 ## 0.3.7
 
 - Updates OpenAI Codex CLI from `0.177.3` to `0.177.4`.
