@@ -17,7 +17,16 @@ def adapt(path, data):
     if path == "scripts/otbr-agent-configure.sh":
         # The primary instance owns the backbone TMF socket (UDP 61631).
         text = replace(text, "otctl trel enable", "otctl bbr disable\notctl trel enable")
-        text = replace(text, "$(hostname)-otbr", "$(hostname)-otbr2")
+        text = replace(text, 'mdns_localhostname="$(hostname)-otbr"', """
+mdns_localhostname="$(hostname)-otbr2"
+if bashio::config.has_value 'mdns_hostname'; then
+    candidate="$(bashio::config 'mdns_hostname')"
+    if [[ "$candidate" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+        mdns_localhostname="$candidate"
+    else
+        bashio::log.warning "Invalid mDNS host label. Using default."
+    fi
+fi""")
     if path == "scripts/otbr-agent-rest-discovery.sh":
         text = replace(text, "^8081", "^8181")
         text = replace(text, "bashio::config 'device'", "bashio::config 'network_device'")

@@ -1,0 +1,50 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+# Run independently of discovery so Home Assistant can provision the dataset.
+state() {
+    local output
+    output="$(timeout 4 ot-ctl -I wpan1 state 2>&1)" || return 1
+    printf '%s' "${output//$'\r'/}"
+}
+
+request_router() {
+    local role reply
+    local deadline=$((SECONDS + 180))
+    while (( SECONDS < deadline )); do
+        role="$(state)" || role=""
+        case "$role" in
+            $'router\nDone'|$'leader\nDone')
+                bashio::log.info "Secondary Thread radio is already routing."
+                return 0
+                ;;
+            $'child\nDone')
+                bashio::log.info "Requesting the secondary Thread router role once."
+                if ! reply="$(timeout 6 ot-ctl -I wpan1 state router 2>&1)" ||
+                   [[ "${reply//$'\r'/}" != Done ]]; then
+                    bashio::log.warning "Router request failed. Leaving role selection to Thread."
+                    return 0
+                fi
+                # A successful command only confirms the request, not the role.
+                deadline=$((SECONDS + 60))
+                while (( SECONDS < deadline )); do
+                    sleep 3
+                    role="$(state)" || role=""
+                    if [[ "$role" == $'router\nDone' || "$role" == $'leader\nDone' ]]; then
+                        bashio::log.info "Secondary Thread routing role confirmed."
+                        return 0
+                    fi
+                done
+                bashio::log.warning "Router role not confirmed. Leaving role selection to Thread."
+                return 0
+                ;;
+        esac
+        sleep 3
+    done
+    bashio::log.warning "No Thread attachment within three minutes. Skipping router request."
+}
+
+if bashio::config.true 'request_router_on_start'; then
+    request_router
+fi
+# Do not let s6 restart the request loop after completion.
+exec s6-pause
