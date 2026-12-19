@@ -137,9 +137,11 @@ codex_additional_models:
 
 Use the exact IDs supported by your provider. The app does not check provider
 availability. Known IDs use the CLI's bundled metadata; other IDs use generic
-settings. If no default is set, the first nonblank additional ID becomes the
-default. With no IDs, normal discovery applies. A manually configured
-`model_catalog_json` takes precedence. OpenAI ignores the additional list.
+settings. If the bundled lookup fails, all entries use generic settings.
+The default is the profile's manual top-level `model`, then `codex_model`,
+then the first nonblank additional ID. With no app IDs, normal discovery applies.
+A manually configured `model_catalog_json` takes precedence. OpenAI ignores
+the additional list.
 
 ### `codex_api_key`
 

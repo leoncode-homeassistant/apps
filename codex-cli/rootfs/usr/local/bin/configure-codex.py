@@ -22,12 +22,17 @@ def toml_string(value: str) -> str:
 
 def write_catalog(path: pathlib.Path, ids: list[str]) -> None:
     # Read this CLI's own metadata without loading an old profile or contacting the provider.
-    with tempfile.TemporaryDirectory(dir=path.parent) as home:
-        raw = subprocess.check_output(
-            ["codex", "debug", "models", "--bundled"],
-            env=dict(os.environ, CODEX_HOME=home), cwd=home, timeout=30,
-        )
-    bundled = {entry["slug"]: entry for entry in json.loads(raw)["models"]}
+    try:
+        with tempfile.TemporaryDirectory(dir=path.parent) as home:
+            raw = subprocess.check_output(
+                ["codex", "debug", "models", "--bundled"],
+                env=dict(os.environ, CODEX_HOME=home), cwd=home, timeout=30,
+            )
+        bundled = {entry["slug"]: entry for entry in json.loads(raw)["models"]}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as exc:
+        print(f"Warning: bundled model lookup failed ({type(exc).__name__}); "
+              "using generic metadata.", file=sys.stderr)
+        bundled = {}
     models = []
     for priority, slug in enumerate(ids):
         entry = bundled.get(slug, {
@@ -93,12 +98,17 @@ managed_lines = [
 
 if provider == "custom":
     extra = json.loads(sys.argv[14]) if len(sys.argv) > 14 else []
+    profile = tomllib.loads(existing)
     ids = list(dict.fromkeys(item.strip() for item in [model, *extra] if item.strip()))
-    if ids and "model_catalog_json" not in tomllib.loads(existing):
+    if ids and "model_catalog_json" not in profile:
+        if profile.get("model"):
+            ids = list(dict.fromkeys([profile["model"], *ids]))
         model = ids[0]
         catalog = config_path.with_name("ha-models.json")
         write_catalog(catalog, ids)
         managed_lines.append(f'model_catalog_json = "{catalog}"')
+    if "model" in profile:
+        model = ""  # The preserved root key already selects the default.
 
 if model:
     managed_lines.append(f"model = {toml_string(model)}")
