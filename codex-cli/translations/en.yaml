@@ -1,4 +1,10 @@
 configuration:
+  ssh_enabled:
+    name: SSH access
+    description: Require authorized keys and start the SSH server. Keep enabled until pairing works.
+  remote_control_enabled:
+    name: Remote Control (experimental)
+    description: Open the web UI to sign in with ChatGPT and pair a device. Custom providers require a provider API key.
   authorized_keys:
     name: Authorized SSH keys
     description: Public SSH keys allowed to sign in. Password login is disabled.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Add optional Remote Control with ChatGPT device login and manual pairing via Ingress.
+- Keep SSH enabled by default and allow remote-only operation without SSH keys.
+- Separate remote credentials and custom provider keys from SSH authentication.
+
 ## 0.3.9
 
 - Updates OpenAI Codex CLI from `0.178.0` to `0.179.0`.

@@ -1,0 +1,8 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+set -eu
+cd /workspace
+export CODEX_HOME=/data/remote
+options="$(bashio::addon.config)"
+unset SUPERVISOR_TOKEN HASSIO_TOKEN
+exec python3 /usr/local/bin/remote.py <<< "${options}"

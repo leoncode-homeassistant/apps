@@ -1,7 +1,7 @@
 # Codex CLI
 
-Run OpenAI Codex CLI as a persistent, SSH-accessible workspace on Home
-Assistant OS.
+Run OpenAI Codex CLI on Home Assistant OS over SSH or experimental Remote
+Control. Use **Open Web UI** to sign in and pair your desktop without SSH.
 
 The Home Assistant configuration is mounted at `/homeassistant`. A `/config`
 symlink is provided only for compatibility with older tools and documentation.

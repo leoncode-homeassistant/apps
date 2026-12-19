@@ -2,7 +2,11 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-if ! bashio::config.has_value 'authorized_keys'; then
+if bashio::config.false 'ssh_enabled'; then
+    if ! bashio::config.true 'remote_control_enabled'; then
+        bashio::exit.nok 'Enable SSH or Remote Control.'
+    fi
+elif ! bashio::config.has_value 'authorized_keys'; then
     bashio::exit.nok 'At least one public SSH key is required.'
 fi
 
@@ -59,7 +63,7 @@ if bashio::config.has_value 'codex_plugins_enabled' \
     && ! bashio::config.true 'codex_plugins_enabled'; then
     codex_plugins_enabled='false'
 fi
-python3 /usr/local/bin/configure-codex.py \
+settings=( \
     "${mcp_url}" \
     "${codex_provider}" \
     "${codex_provider_name}" \
@@ -71,9 +75,16 @@ python3 /usr/local/bin/configure-codex.py \
     "${codex_model_verbosity}" \
     "${codex_reasoning_summary}" \
     "${codex_reasoning_effort}" \
-    "${codex_plugins_enabled}"
+    "${codex_plugins_enabled}" )
+python3 /usr/local/bin/configure-codex.py "${settings[@]}"
+if bashio::config.true 'remote_control_enabled'; then
+    install -d -m 0700 /data/remote
+    python3 /usr/local/bin/configure-codex.py "${settings[@]}" true
+fi
 
-if bashio::config.has_value 'codex_api_key'; then
+if bashio::config.false 'ssh_enabled'; then
+    bashio::log.info 'SSH is disabled.'
+elif bashio::config.has_value 'codex_api_key'; then
     codex_api_key="$(bashio::config 'codex_api_key')"
     printf '%s' "${codex_api_key}" | CODEX_HOME=/data/codex codex login --with-api-key
     unset codex_api_key

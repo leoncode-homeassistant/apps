@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote Control</title>
+<style>
+  :root {color-scheme: light dark; font: 16px/1.5 system-ui}
+  body {margin: 0; background: light-dark(#eef4f7,#111a21)}
+  main {max-width: 32rem; margin: 8vh auto; padding: 2rem; background: Canvas; border-radius: 20px}
+  h1 {margin: .25rem 0 1.5rem; font-size: 1.8rem}
+  small {letter-spacing: .12em; font-weight: 600; color: light-dark(#00668b,#6ad6ff)}
+  button {font: inherit; border: 0; border-radius: 10px; padding: .65rem 1rem; margin: .4rem .3rem 0 0; cursor: pointer}
+  #action {background: #00678c; color: white}
+  output {font: bold 1.8rem monospace; letter-spacing: .08em; overflow-wrap: anywhere}
+  footer {border-top: 1px solid #8885; margin-top: 2rem; padding-top: 1rem; font-size: .9rem}
+</style>
+<main>
+  <small>CODEX CLI / HOME ASSISTANT</small>
+  <h1>Remote Control</h1>
+  <p id="message" role="status">Checking status…</p>
+  <p id="device" hidden><a href="https://auth.openai.com/codex/device" target="_blank" rel="noreferrer">Open ChatGPT device login ↗</a></p>
+  <p><output id="code"></output></p>
+  <button id="action" hidden></button>
+  <button id="logout" hidden>Sign out</button>
+  <footer>Only pair your own devices. They can access your Home Assistant configuration and backups. Never share these codes.</footer>
+</main>
+<script>
+const messages = {
+  disabled: "Enable Remote Control in the app configuration, then restart the app.",
+  missing_key: "Set the custom provider API key in the app configuration and restart.",
+  signed_out: "Sign in with the ChatGPT account and workspace you use on your desktop.",
+  signing_in: "Enter the device code on the ChatGPT login page. Keep this page open.",
+  login_failed: "Device login failed or expired. Check your account settings and try again.",
+  starting: "Starting Remote Control…",
+  retry: "Remote Control did not start. Retrying automatically in 30 seconds.",
+  online: "Remote Control started. Generate a code to pair a new device.",
+  paired_code: "Enter this short-lived code in your desktop app, then open /workspace.",
+  pair_failed: "Could not generate a pairing code. Please try again.",
+  logout_failed: "Sign-out failed. Try again or stop the app.",
+  error: "Connection lost. Reload this page to check the current status."
+};
+const el = id => document.getElementById(id);
+let timer;
+async function request(command) {
+  clearTimeout(timer);
+  el("action").hidden = el("logout").hidden = el("device").hidden = true;
+  el("code").textContent = "";
+  let data;
+  try {
+    const response = await fetch("./" + command, {method: "POST", headers: {"X-Remote-UI":"1"}});
+    if (!response.ok) throw Error();
+    data = await response.json();
+  } catch { data = {state: "error"}; }
+  const state = data.state;
+  el("message").textContent = messages[state];
+  el("code").textContent = data.code || "";
+  el("device").hidden = state !== "signing_in" || !data.code;
+  const login = ["signed_out","login_failed"].includes(state);
+  const pair = ["online","pair_failed","paired_code"].includes(state);
+  el("action").hidden = !login && !pair;
+  el("action").textContent = login ? "Sign in with ChatGPT" : "Generate pairing code";
+  el("action").onclick = () => request(login ? "login" : "pair");
+  el("logout").hidden = !pair && !["retry","logout_failed"].includes(state);
+  if (["signing_in","starting","retry","online","paired_code"].includes(state))
+    timer = setTimeout(() => request("status"), state === "paired_code" ? 120000 : pair ? 30000 : 2500);
+}
+el("logout").onclick = () => { if (confirm("Disconnect Remote Control and sign out?")) request("logout"); };
+request("status");
+</script>
+</html>

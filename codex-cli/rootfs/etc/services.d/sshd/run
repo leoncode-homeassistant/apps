@@ -1,5 +1,8 @@
 #!/usr/bin/with-contenv bashio
 # shellcheck shell=bash
 
+if bashio::config.false 'ssh_enabled'; then
+    exec s6-pause
+fi
 bashio::log.info 'Starting the SSH service for Codex.'
 exec /usr/sbin/sshd -D -e
