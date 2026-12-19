@@ -109,6 +109,9 @@ with HTTPServer(("127.0.0.1", 0), Probe) as server:
     assert "model_catalog_json" not in tomllib.loads(path.read_text())
 
     configure[3] = "custom"
+    path.write_text("[broken\n")
+    subprocess.run(configure, check=True)
+    assert "[broken" in path.read_text()
     path.write_text('model = "gpt-6.2-sol"\n')
     extra = json.dumps(["my-alias", "gpt-6.3-astra"])
     for _ in range(2):
@@ -117,6 +120,12 @@ with HTTPServer(("127.0.0.1", 0), Probe) as server:
     models = list_models()
     assert [m["id"] for m in models] == ["gpt-6.2-sol", "my-alias", "gpt-6.3-astra"]
     assert models[0]["isDefault"]
+
+    configure[6] = "gpt-6.3-astra"
+    conflict = subprocess.run(configure, capture_output=True, text=True, check=True)
+    assert "overrides codex_model" in conflict.stderr
+    assert tomllib.loads(path.read_text())["model"] == "gpt-6.2-sol"
+    configure[6] = ""
 
     for failure in (
         subprocess.CalledProcessError(1, "codex"),

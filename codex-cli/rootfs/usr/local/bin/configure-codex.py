@@ -98,8 +98,10 @@ managed_lines = [
 
 if provider == "custom":
     extra = json.loads(sys.argv[14]) if len(sys.argv) > 14 else []
-    profile = tomllib.loads(existing)
     ids = list(dict.fromkeys(item.strip() for item in [model, *extra] if item.strip()))
+    profile = tomllib.loads(existing) if ids else {}
+    if model and "model" in profile and profile["model"] != model:
+        print(f"Warning: manual model in {config_path} overrides codex_model.", file=sys.stderr)
     if ids and "model_catalog_json" not in profile:
         if profile.get("model"):
             ids = list(dict.fromkeys([profile["model"], *ids]))

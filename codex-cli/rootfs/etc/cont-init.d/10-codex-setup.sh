@@ -106,7 +106,7 @@ chmod 0600 /etc/ssh/sshd_config
 bashio::log.info 'The Codex workspace is ready at /workspace.'
 bashio::log.info "Codex runtime defaults: approvals=${codex_approval_policy}, sandbox=${codex_sandbox_mode}, web search=${codex_web_search}."
 if [[ "${codex_provider}" == 'custom' ]]; then
-    bashio::log.info "Codex model provider: ${codex_provider_name} (${codex_base_url}); model: ${codex_model}."
+    bashio::log.info "Codex model provider: ${codex_provider_name} (${codex_base_url}); app setting codex_model: ${codex_model}."
 else
     bashio::log.info "Codex model provider: OpenAI; model: ${codex_model}."
 fi
