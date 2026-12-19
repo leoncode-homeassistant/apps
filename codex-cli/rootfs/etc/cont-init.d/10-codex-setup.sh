@@ -76,10 +76,11 @@ settings=( \
     "${codex_reasoning_summary}" \
     "${codex_reasoning_effort}" \
     "${codex_plugins_enabled}" )
-python3 /usr/local/bin/configure-codex.py "${settings[@]}"
+additional_models="$(bashio::addon.config | jq -c '.codex_additional_models // []')"
+python3 /usr/local/bin/configure-codex.py "${settings[@]}" false "${additional_models}"
 if bashio::config.true 'remote_control_enabled'; then
     install -d -m 0700 /data/remote
-    python3 /usr/local/bin/configure-codex.py "${settings[@]}" true
+    python3 /usr/local/bin/configure-codex.py "${settings[@]}" true "${additional_models}"
 fi
 
 if bashio::config.false 'ssh_enabled'; then

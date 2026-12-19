@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import json
+import os
 import pathlib
+import subprocess
 import sys
+import tempfile
+import tomllib
 
 
 BEGIN = "# BEGIN HOME ASSISTANT CODEX APP"
@@ -12,7 +17,31 @@ TABLE_END = "# END HOME ASSISTANT CODEX TABLES"
 
 
 def toml_string(value: str) -> str:
-    return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    return json.dumps(value, ensure_ascii=False)
+
+
+def write_catalog(path: pathlib.Path, ids: list[str]) -> None:
+    # Read this CLI's own metadata without loading an old profile or contacting the provider.
+    with tempfile.TemporaryDirectory(dir=path.parent) as home:
+        raw = subprocess.check_output(
+            ["codex", "debug", "models", "--bundled"],
+            env=dict(os.environ, CODEX_HOME=home), cwd=home, timeout=30,
+        )
+    bundled = {entry["slug"]: entry for entry in json.loads(raw)["models"]}
+    models = []
+    for priority, slug in enumerate(ids):
+        entry = bundled.get(slug, {
+            "slug": slug, "display_name": slug, "supported_reasoning_levels": [],
+            "base_instructions": "You are a coding agent. Follow the user's requests and applicable AGENTS.md instructions.",
+            "shell_type": "unified_exec", "support_verbosity": False,
+            "truncation_policy": {"mode": "bytes", "limit": 10000},
+            "experimental_supported_tools": [],
+        })
+        entry.update(priority=priority, visibility="list", supported_in_api=True, upgrade=None)
+        models.append(entry)
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as tmp:
+        json.dump({"models": models}, tmp)
+    os.replace(tmp.name, path)
 
 
 remote_control = len(sys.argv) > 13 and sys.argv[13] == "true"
@@ -61,6 +90,15 @@ managed_lines = [
     BEGIN,
     'cli_auth_credentials_store = "file"',
 ]
+
+if provider == "custom":
+    extra = json.loads(sys.argv[14]) if len(sys.argv) > 14 else []
+    ids = list(dict.fromkeys(item.strip() for item in [model, *extra] if item.strip()))
+    if ids and "model_catalog_json" not in tomllib.loads(existing):
+        model = ids[0]
+        catalog = config_path.with_name("ha-models.json")
+        write_catalog(catalog, ids)
+        managed_lines.append(f'model_catalog_json = "{catalog}"')
 
 if model:
     managed_lines.append(f"model = {toml_string(model)}")

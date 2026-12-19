@@ -1,4 +1,5 @@
 """Run inside an isolated app container with networking disabled."""
+import json
 import os
 import subprocess
 import threading
@@ -7,6 +8,30 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from remote import Remote
+
+
+def list_models():
+    requests = [
+        {"id": 1, "method": "initialize", "params": {
+            "clientInfo": {"name": "ha_test", "version": "1"},
+            "capabilities": {"experimentalApi": True},
+        }},
+        {"method": "initialized"},
+        {"id": 2, "method": "model/list", "params": {}},
+    ]
+    with subprocess.Popen(["codex", "app-server"], stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, text=True) as server:
+        for request in requests:
+            print(json.dumps(request), file=server.stdin, flush=True)
+            if "id" in request:
+                for line in server.stdout:
+                    response = json.loads(line)
+                    if response.get("id") == request["id"]:
+                        assert "error" not in response, response
+                        break
+                else:
+                    raise AssertionError("App server exited before responding")
+        return response["result"]["data"]
 
 
 class Probe(BaseHTTPRequestHandler):
@@ -51,6 +76,8 @@ with HTTPServer(("127.0.0.1", 0), Probe) as server:
             env=dict(os.environ, CODEX_HOME=home),
         )
         assert actual.strip() == (home or "/data/codex")
+    configure[6] = "gpt-6.3-astra"
+    subprocess.run(configure, check=True)
     result = subprocess.run(
         ["codex", "exec", "--ephemeral", "--skip-git-repo-check", "Respond OK"],
         capture_output=True, timeout=30,
@@ -58,6 +85,24 @@ with HTTPServer(("127.0.0.1", 0), Probe) as server:
     if server.received != ["Bearer mock-provider"]:
         raise SystemExit("Expected only the provider credential at /v1/responses")
     print("Provider authentication isolated: PASS")
+
+    models = list_models()
+    assert [m["id"] for m in models] == ["gpt-6.3-astra"], models
+    assert models[0]["isDefault"] and models[0]["supportedReasoningEfforts"]
+    extra = json.dumps([" my-alias ", "", "gpt-6.3-astra", "gpt-6.2-sol"])
+    subprocess.run([*configure, extra], check=True)
+    models = list_models()
+    print("model/list:", [m["id"] for m in models])
+    assert [m["id"] for m in models] == ["gpt-6.3-astra", "my-alias", "gpt-6.2-sol"]
+    assert models[0]["isDefault"]
+    configure[6] = ""
+    subprocess.run([*configure, extra], check=True)
+    assert tomllib.loads(path.read_text())["model"] == "my-alias"
+    subprocess.run(configure, check=True)
+    assert "model_catalog_json" not in tomllib.loads(path.read_text())
+    configure[3] = "openai"
+    subprocess.run([*configure, extra], check=True)
+    assert "model_catalog_json" not in tomllib.loads(path.read_text())
 
     # No daemon was started. Exercise the real CLI's notRunning stop response.
     host = Remote({})
