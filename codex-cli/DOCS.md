@@ -49,6 +49,11 @@ allow_tcp_forwarding: false
 
 ### Remote Control (experimental)
 
+Remote Control reports the Home Assistant host's hostname (for example,
+`homeassistant`), not the Home Assistant instance's display name. The app
+shares the host's UTS namespace, so SSH sessions also see this hostname.
+There is no separate name setting in the app.
+
 1. Enable `remote_control_enabled`. Keep SSH enabled during migration. For
    remote-only installs, set `ssh_enabled: false`, leave `authorized_keys: []`
    and clear the SSH host port in Network. At least one mode must be enabled.

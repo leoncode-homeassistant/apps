@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Use the Home Assistant host's hostname instead of the generated app ID for Remote Control.
+
 ## 0.4.0
 
 - Add optional Remote Control with ChatGPT device login and manual pairing via Ingress.
