@@ -90,7 +90,9 @@ private path is a credential: keep it in the Home Assistant app configuration,
 never commit it to Git, and rotate it if it is exposed.
 
 When configured, the app maintains a `home_assistant` MCP server entry in
-`/data/codex/config.toml`.
+`/data/codex/config.toml` and, when Remote Control is enabled, in
+`/data/remote/config.toml`. Protect both copies and their backups. After
+rotating the URL, restart with Remote Control enabled to update both profiles.
 
 ### `codex_provider`
 

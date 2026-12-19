@@ -7,6 +7,8 @@ image=ghcr.io/leoncode-homeassistant/codex-cli:0.3.9
 config="$PWD/codex-cli/rootfs/usr/local/bin/configure-codex.py"
 docker run --rm --network none -w /workspace -e CODEX_HOME=/data/codex \
     -v "$config:/configure.py:ro" \
+    -v "$PWD/codex-cli/rootfs/usr/local/bin/remote.py:/remote.py:ro" \
+    -v "$PWD/codex-cli/rootfs/etc/profile.d/codex.sh:/etc/profile.d/codex.sh:ro" \
     -v "$PWD/.github/scripts/test-remote-provider.py:/test.py:ro" \
     --entrypoint sh "$image" -ec 'mkdir -p /data/codex; python3 /test.py'
 if [[ ${1:-} == --offline ]]; then exit 0; fi

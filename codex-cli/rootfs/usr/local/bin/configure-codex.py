@@ -7,6 +7,8 @@ import sys
 
 BEGIN = "# BEGIN HOME ASSISTANT CODEX APP"
 END = "# END HOME ASSISTANT CODEX APP"
+TABLE_BEGIN = "# BEGIN HOME ASSISTANT CODEX TABLES"
+TABLE_END = "# END HOME ASSISTANT CODEX TABLES"
 
 
 def toml_string(value: str) -> str:
@@ -18,11 +20,10 @@ config_path = pathlib.Path("/data/remote" if remote_control else "/data/codex") 
 config_path.parent.mkdir(parents=True, exist_ok=True)
 existing = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
 
-start = existing.find(BEGIN)
-end = existing.find(END)
-if start != -1 and end != -1 and end >= start:
-    end += len(END)
-    existing = (existing[:start] + existing[end:]).strip()
+for begin, end in ((BEGIN, END), (TABLE_BEGIN, TABLE_END)):
+    before, found, rest = existing.partition(begin)
+    if found and end in rest:
+        existing = (before + rest.partition(end)[2]).strip()
 
 mcp_url = sys.argv[1].strip() if len(sys.argv) > 1 else ""
 provider = sys.argv[2].strip() if len(sys.argv) > 2 else "openai"
@@ -76,11 +77,12 @@ for key, value in optional_settings:
     if value != "default":
         managed_lines.append(f"{key} = {toml_string(value)}")
 
+# TOML has no reset to root. Keep user content between root keys and tables.
+tables = []
 if provider == "custom":
-    managed_lines.extend(
+    managed_lines.append('model_provider = "custom"')
+    tables.extend(
         [
-            'model_provider = "custom"',
-            "",
             "[model_providers.custom]",
             f"name = {toml_string(provider_name)}",
             f"base_url = {toml_string(base_url)}",
@@ -93,7 +95,7 @@ if provider == "custom":
     )
 
 if mcp_url:
-    managed_lines.extend(
+    tables.extend(
         [
             "",
             "[mcp_servers.home_assistant]",
@@ -102,9 +104,11 @@ if mcp_url:
     )
 
 managed_lines.append(END)
-managed = "\n".join(managed_lines)
-
-parts = [part for part in (existing, managed) if part]
+parts = ["\n".join(managed_lines)]
+if existing:
+    parts.append(existing)
+if tables:
+    parts.append("\n".join([TABLE_BEGIN, *tables, TABLE_END]))
 config_path.write_text("\n\n".join(parts) + ("\n" if parts else ""), encoding="utf-8")
 config_path.chmod(0o600)
 
