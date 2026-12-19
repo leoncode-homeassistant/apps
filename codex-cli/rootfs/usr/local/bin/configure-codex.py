@@ -13,7 +13,8 @@ def toml_string(value: str) -> str:
     return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
 
-config_path = pathlib.Path("/data/codex/config.toml")
+remote_control = len(sys.argv) > 13 and sys.argv[13] == "true"
+config_path = pathlib.Path("/data/remote" if remote_control else "/data/codex") / "config.toml"
 config_path.parent.mkdir(parents=True, exist_ok=True)
 existing = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
 
@@ -35,7 +36,6 @@ model_verbosity = sys.argv[9].strip() if len(sys.argv) > 9 else "default"
 reasoning_summary = sys.argv[10].strip() if len(sys.argv) > 10 else "default"
 reasoning_effort = sys.argv[11].strip() if len(sys.argv) > 11 else "default"
 plugins_enabled = sys.argv[12].strip().lower() if len(sys.argv) > 12 else "true"
-
 if provider not in {"custom", "openai"}:
     raise SystemExit(f"Unsupported Codex provider: {provider}")
 if provider == "custom" and not provider_name:
@@ -85,7 +85,10 @@ if provider == "custom":
             f"name = {toml_string(provider_name)}",
             f"base_url = {toml_string(base_url)}",
             'wire_api = "responses"',
-            "requires_openai_auth = true",
+            *(
+                ['env_key = "HA_PROVIDER_API_KEY"', "requires_openai_auth = false"]
+                if remote_control else ["requires_openai_auth = true"]
+            ),
         ]
     )
 

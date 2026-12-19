@@ -1,7 +1,7 @@
 # Codex CLI for Home Assistant OS
 
 Codex CLI turns your Home Assistant OS installation into a persistent remote
-Codex workspace. Connect from a terminal or from Codex desktop over SSH, work
+Codex workspace. Connect over SSH or Remote Control, work
 directly with the Home Assistant configuration, and optionally expose Home
 Assistant operations to Codex through HA-MCP.
 
@@ -10,7 +10,7 @@ Assistant operations to Codex through HA-MCP.
 You need:
 
 - Home Assistant OS or Home Assistant Supervised;
-- an SSH key pair on the computer running Codex desktop;
+- an SSH key pair for SSH, or a ChatGPT account for Remote Control;
 - optionally, the [HA-MCP](https://github.com/homeassistant-ai/ha-mcp) app or
   custom component.
 
@@ -27,6 +27,8 @@ Linux sandbox even though `bubblewrap` is installed.
 ## Configuration
 
 ```yaml
+ssh_enabled: true
+remote_control_enabled: false
 authorized_keys:
   - ssh-ed25519 AAAA... your-name
 ha_mcp_url: "http://192.168.1.20:9583/private_YOUR_SECRET_PATH"
@@ -45,9 +47,33 @@ codex_plugins_enabled: true
 allow_tcp_forwarding: false
 ```
 
+### Remote Control (experimental)
+
+1. Enable `remote_control_enabled`. Keep SSH enabled during migration. For
+   remote-only installs, set `ssh_enabled: false`, leave `authorized_keys: []`
+   and clear the SSH host port in Network. At least one mode must be enabled.
+2. With OpenAI, Remote Control uses your ChatGPT account. For a custom
+   provider such as OmniRoute, set its name, base URL, model and masked
+   `codex_api_key`. The remote process uses that key via `HA_PROVIDER_API_KEY`
+   for model requests, not for signing in to ChatGPT.
+3. Restart the app and select **Open Web UI → Sign in with ChatGPT**.
+   Enter the device code on the OpenAI login page. Use the same account
+   and workspace as your desktop. Enable device code login if required.
+4. Select **Generate pairing code** and enter this second code in the
+   desktop app's manual pairing dialog. Select `/workspace` on the host.
+   Check a read-only request and verify your provider's request log before
+   disabling SSH. No public Ingress port or SSH tunnel is needed.
+
+The two modes share workspace files but use separate histories and credentials:
+`/data/remote` for Remote Control and `/data/codex` for SSH. Protect backups.
+Only trusted administrators should have access to the web UI. Never share
+either code. Use **Sign out** to stop the remote daemon and log out. Remove
+paired devices separately in your account. Disable Remote Control and restart
+the app to prevent automatic startup. A failed start retries after 30 seconds.
+
 ### `authorized_keys`
 
-Add at least one complete public SSH key. Password authentication is disabled
+When SSH is enabled, add at least one complete public SSH key. Password authentication is disabled
 and cannot be enabled through the app configuration.
 
 Generate a dedicated key if needed:
@@ -92,11 +118,11 @@ must support the configured model identifier.
 
 ### `codex_api_key`
 
-This optional password field provides a convenient way to authenticate during
+For SSH, this optional password field provides a convenient way to authenticate during
 app startup. Enter the API key for the selected provider. With `custom`, this
 is the custom provider's key; with `openai`, it is an OpenAI Platform API key.
 
-When the field is set, the app passes the key to the official
+When SSH is enabled and the field is set, the app passes the key to the official
 `codex login --with-api-key` command through standard input. Codex stores the
 resulting authentication persistently under `/data/codex`. The key is never
 written to the generated `config.toml`, container image, repository, or logs.
@@ -106,7 +132,7 @@ value remains part of the app configuration and may be included in Home
 Assistant backups. Leave it empty if you prefer to authenticate through the
 Codex desktop dialog or interactively inside the SSH session.
 
-When this field is empty and Codex desktop asks you to authenticate the remote
+For SSH only, when this field is empty and Codex desktop asks you to authenticate the remote
 CLI, choose **Enter API key** and enter the key belonging to the selected
 provider. For OmniRoute, enter your OmniRoute key, not an OpenAI Platform key.
 Do not choose **Continue with ChatGPT** when `custom` is selected. ChatGPT
