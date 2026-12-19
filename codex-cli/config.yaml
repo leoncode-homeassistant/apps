@@ -1,5 +1,5 @@
 name: Codex CLI
-version: "0.4.1"
+version: "0.4.2"
 slug: codex_cli
 description: Run Codex CLI with SSH or Remote Control on Home Assistant OS
 url: "https://github.com/leoncode-homeassistant/apps/tree/main/codex-cli"
@@ -23,6 +23,7 @@ options:
   codex_provider_name: ""
   codex_base_url: ""
   codex_model: ""
+  codex_additional_models: []
   codex_api_key: ""
   codex_approval_policy: default
   codex_sandbox_mode: default
@@ -42,6 +43,8 @@ schema:
   codex_provider_name: str?
   codex_base_url: url?
   codex_model: str?
+  codex_additional_models:
+    - str
   codex_api_key: password
   codex_approval_policy: list(default|untrusted|on-request|never)
   codex_sandbox_mode: list(default|read-only|workspace-write|danger-full-access)

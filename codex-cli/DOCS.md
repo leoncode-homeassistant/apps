@@ -36,6 +36,7 @@ codex_provider: openai
 codex_provider_name: ""
 codex_base_url: ""
 codex_model: ""
+codex_additional_models: []
 codex_api_key: ""
 codex_approval_policy: default
 codex_sandbox_mode: default
@@ -122,6 +123,25 @@ ignored when `codex_provider` is set to `openai`.
 This optional model identifier is sent to the selected provider. It is empty
 by default so Codex selects its own default. When set, the selected provider
 must support the configured model identifier.
+
+### `codex_additional_models`
+
+For custom providers, the app builds a local model list at startup for SSH and
+Remote Control. The configured model comes first. Additional IDs are optional:
+
+```yaml
+codex_model: "gpt-6.3-astra"
+codex_additional_models:
+  - "gpt-6.2-sol"
+```
+
+Use the exact IDs supported by your provider. The app does not check provider
+availability. Known IDs use the CLI's bundled metadata; other IDs use generic
+settings. If the bundled lookup fails, all entries use generic settings.
+The default is the profile's manual top-level `model`, then `codex_model`,
+then the first nonblank additional ID. With no app IDs, normal discovery applies.
+A manually configured `model_catalog_json` takes precedence. OpenAI ignores
+the additional list.
 
 ### `codex_api_key`
 
@@ -304,4 +324,4 @@ times out and no publishing run starts, manually dispatch Builder on `main`.
 For custom model providers, this workflow updates the Codex client but does not
 change the configured provider or model identifier. New models become usable
 only after the custom provider offers them and the matching identifier is set
-in `codex_model`.
+in `codex_model` or `codex_additional_models`.

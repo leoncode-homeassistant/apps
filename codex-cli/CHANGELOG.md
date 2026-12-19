@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Supply a local model list for custom providers in Remote Control and SSH.
+- Add optional extra model IDs without changing OpenAI model discovery.
+
 ## 0.4.1
 
 - Use the Home Assistant host's hostname instead of the generated app ID for Remote Control.

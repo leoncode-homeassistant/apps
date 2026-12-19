@@ -23,6 +23,9 @@ configuration:
   codex_model:
     name: Codex model
     description: Optional model identifier sent to the selected provider. Leave empty to use the Codex default.
+  codex_additional_models:
+    name: Additional custom models
+    description: Optional model IDs to offer alongside the default model. Ignored for OpenAI.
   codex_api_key:
     name: Provider API key
     description: Optional masked API key. Leave empty to authenticate later through Codex desktop or the CLI.
