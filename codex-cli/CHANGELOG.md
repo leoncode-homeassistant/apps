@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3
+
+- Updates OpenAI Codex CLI from `0.179.0` to `0.180.0`.
 ## 0.4.2
 
 - Supply a local model list for custom providers in Remote Control and SSH.
