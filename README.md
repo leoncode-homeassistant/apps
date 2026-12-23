@@ -13,7 +13,7 @@ container image.
 
 | App | Description | Architectures | Version |
 | --- | --- | --- | --- |
-| [Codex CLI](codex-cli) | Run OpenAI Codex CLI with SSH or Remote Control on Home Assistant OS. | `amd64`, `aarch64` | `0.4.2` |
+| [Codex CLI](codex-cli) | Run OpenAI Codex CLI with SSH or Remote Control on Home Assistant OS. | `amd64`, `aarch64` | `0.4.3` |
 | [OpenThread Border Router Secondary](otbr-secondary) | Connect an additional network Thread radio alongside the official app. | `amd64`, `aarch64` | `0.2.0` |
 
 ## Add this repository to Home Assistant
